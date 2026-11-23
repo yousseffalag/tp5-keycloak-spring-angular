@@ -1,0 +1,398 @@
+{
+  "info": {
+    "name": "TP5 · Comptoir / Keycloak 19",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "issuer",
+      "value": "http://localhost:8080/realms/bdcc-realm"
+    },
+    {
+      "key": "inventory",
+      "value": "http://localhost:8087/api"
+    },
+    {
+      "key": "orders",
+      "value": "http://localhost:8088/api"
+    },
+    {
+      "key": "userPassword",
+      "value": ""
+    },
+    {
+      "key": "clientSecret",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "OIDC discovery",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{issuer}}/.well-known/openid-configuration"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Discovery matches the realm\", () => pm.expect(pm.response.json().issuer).to.equal(pm.variables.get(\"issuer\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anonymous orders",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{orders}}/orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Password grant · user1",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{issuer}}/protocol/openid-connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "app-test",
+              "type": "text"
+            },
+            {
+              "key": "username",
+              "value": "user1",
+              "type": "text"
+            },
+            {
+              "key": "password",
+              "value": "{{userPassword}}",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "const decode = token => JSON.parse(Buffer.from(token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"), \"base64\").toString(\"utf8\"));",
+              "const access = decode(body.access_token), refresh = decode(body.refresh_token);",
+              "pm.test(\"Access token identifies user1, role and API audience\", () => { pm.expect(access.preferred_username).to.equal(\"user1\"); pm.expect(access.realm_access.roles).to.include(\"USER\"); pm.expect([].concat(access.aud)).to.include(\"tp5-api\"); });",
+              "pm.test(\"Refresh token has its own type and expiry\", () => { pm.expect(refresh.typ).to.equal(\"Refresh\"); pm.expect(refresh.exp).to.be.greaterThan(access.exp); });",
+              "pm.collectionVariables.set(\"userAccess\", body.access_token); pm.collectionVariables.set(\"refresh\", body.refresh_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Refresh the session",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{issuer}}/protocol/openid-connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "refresh_token",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "app-test",
+              "type": "text"
+            },
+            {
+              "key": "refresh_token",
+              "value": "{{refresh}}",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "const decode = token => JSON.parse(Buffer.from(token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"), \"base64\").toString(\"utf8\"));",
+              "pm.test(\"Renewed access keeps the caller\", () => pm.expect(decode(body.access_token).preferred_username).to.equal(\"user1\"));",
+              "pm.collectionVariables.set(\"userAccess\",body.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "User can list customers",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userAccess}}"
+          }
+        ],
+        "url": "{{inventory}}/customers"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Seeded customer\", () => pm.expect(pm.response.json()[0].id).to.equal(\"CL-01\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "User cannot list products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userAccess}}"
+          }
+        ],
+        "url": "{{inventory}}/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "User opens order through Feign",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userAccess}}"
+          }
+        ],
+        "url": "{{orders}}/orders/BC-2406"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const detail = pm.response.json();",
+              "pm.test(\"Three enriched lines total 740 MAD\", () => { pm.expect(detail.items).to.have.length(3); pm.expect(detail.items[0].name).to.equal(\"Carnet Atlas\"); pm.expect(detail.items.reduce((sum, line) => sum + line.quantity * line.price, 0)).to.equal(detail.order.total); pm.expect(detail.order.total).to.equal(740); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown order",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userAccess}}"
+          }
+        ],
+        "url": "{{orders}}/orders/absent"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Password grant · user2",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{issuer}}/protocol/openid-connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "app-test",
+              "type": "text"
+            },
+            {
+              "key": "username",
+              "value": "user2",
+              "type": "text"
+            },
+            {
+              "key": "password",
+              "value": "{{userPassword}}",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"adminAccess\",pm.response.json().access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin reads catalogue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminAccess}}"
+          }
+        ],
+        "url": "{{inventory}}/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Six products\", () => pm.expect(pm.response.json()).to.have.length(6));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Client credentials",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{issuer}}/protocol/openid-connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "client_credentials",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "ecom-machine",
+              "type": "text"
+            },
+            {
+              "key": "client_secret",
+              "value": "{{clientSecret}}",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "const decode = token => JSON.parse(Buffer.from(token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"), \"base64\").toString(\"utf8\"));",
+              "pm.test(\"Service account identity\", () => pm.expect(decode(body.access_token).preferred_username).to.equal(\"service-account-ecom-machine\"));",
+              "pm.collectionVariables.set(\"machineAccess\",body.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Service account reads orders",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{machineAccess}}"
+          }
+        ],
+        "url": "{{orders}}/orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
