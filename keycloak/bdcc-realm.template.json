@@ -19,6 +19,12 @@
         "name": "ADMIN"
       },
       {
+        "name": "offline_access"
+      },
+      {
+        "name": "uma_authorization"
+      },
+      {
         "name": "default-roles-bdcc-realm",
         "composite": true,
         "composites": {
