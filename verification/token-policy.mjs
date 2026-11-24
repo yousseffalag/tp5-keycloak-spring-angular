@@ -20,6 +20,12 @@ async function token(realm, client, username, password) {
 
 const admin = await token('master', 'admin-cli', 'admin', credentials.admin);
 const headers = {Authorization: 'Bearer ' + admin.access_token, 'Content-Type': 'application/json'};
+const realm = await (await checked(realmUrl, {headers})).json();
+const roleUrl = realmUrl + '/roles/' + encodeURIComponent(realm.defaultRole.name) + '/composites';
+const defaults = await (await checked(roleUrl, {headers})).json();
+assert.ok(realm.registrationAllowed && defaults.some(role => role.name === 'USER' && !role.clientRole));
+console.log('Self-registration grants the USER realm role.');
+
 async function getPolicy() {
   const {accessTokenLifespan, ssoSessionIdleTimeout} = await (await checked(realmUrl, {headers})).json();
   return {accessTokenLifespan, ssoSessionIdleTimeout};

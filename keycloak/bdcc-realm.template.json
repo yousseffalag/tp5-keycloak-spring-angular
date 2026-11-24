@@ -10,6 +10,11 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
+  "defaultRole": {
+    "name": "default-roles-bdcc-realm",
+    "description": "${role_default-roles}",
+    "composite": true
+  },
   "roles": {
     "realm": [
       {
