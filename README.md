@@ -6,8 +6,6 @@ Comptoir permet à un utilisateur de consulter des clients et des commandes, et 
 
 [Ouvrir l’application locale](http://localhost:4200) · [Console Keycloak](http://localhost:8080/admin/) · [Collection Postman](postman/TP5.postman_collection.json)
 
-![Registre de six commandes sous la session user1](docs/screenshots/02-commandes.png)
-
 ## Architecture
 
 ```mermaid
@@ -124,11 +122,37 @@ Le jeton d’accès identifie le compte dans `preferred_username`, les rôles da
 
 ## Captures de l’exécution
 
-| Parcours | Captures |
-| --- | --- |
-| Authentification et configuration | [Formulaire de connexion](docs/screenshots/01-keycloak-login.png) · [Rôles du realm](docs/screenshots/07-roles-keycloak.png) |
-| Compte utilisateur | [Commandes](docs/screenshots/02-commandes.png) · [Détail enrichi](docs/screenshots/03-detail.png) · [Clients](docs/screenshots/04-clients.png) |
-| Contrôle d’accès | [Refus pour user1](docs/screenshots/05-acces-reserve.png) · [Catalogue pour user2](docs/screenshots/06-produits.png) |
+### Connexion à Comptoir
+
+![Formulaire de connexion Keycloak du realm bdcc-realm](docs/screenshots/01-keycloak-login.png)
+
+### Commandes et clients
+
+**Registre des commandes.** `user1` peut consulter les six commandes et ouvrir leur détail.
+
+![Registre des commandes avec le client, le statut, le nombre de lignes et le montant](docs/screenshots/02-commandes.png)
+
+**Détail de BC-2406.** Le service commandes récupère les noms des articles auprès du service inventaire via OpenFeign.
+
+![Trois lignes de commande pour Atelier Safran, pour un total de 740,00 MAD](docs/screenshots/03-detail.png)
+
+**Répertoire clients.** Le rôle `USER` donne accès aux coordonnées des maisons partenaires.
+
+![Répertoire des clients avec leur ville et leur adresse e-mail](docs/screenshots/04-clients.png)
+
+### Accès au catalogue selon le rôle
+
+**Compte `user1`.** Une navigation directe vers `/products` affiche le refus d’accès.
+
+![Page Accès réservé affichée pour le compte user1](docs/screenshots/05-acces-reserve.png)
+
+**Compte `user2`.** Le rôle `ADMIN` permet d’ouvrir le catalogue.
+
+![Catalogue des six produits avec leurs prix et les quantités en stock](docs/screenshots/06-produits.png)
+
+### Rôles dans Keycloak
+
+![Console Keycloak affichant les rôles USER et ADMIN du realm bdcc-realm](docs/screenshots/07-roles-keycloak.png)
 
 Les images proviennent de Chrome connecté aux services locaux. Le [scénario de capture](verification/capture.mjs) vérifie les écrans avant d’enregistrer les PNG. La variable facultative `CHROME_PATH` permet de choisir l’exécutable Chromium.
 
