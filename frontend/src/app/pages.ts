@@ -33,11 +33,11 @@ export class StateComponent {
         <div><small>Confirmées</small><strong>{{ confirmed() }}</strong></div>
         <div><small>En attente</small><strong>{{ pending() }}</strong></div></div>
       <section class="panel"><div class="panel-head"><h2>Registre des commandes</h2><span>{{ rows.length }} commandes</span></div>
-      <div class="scroll"><table><thead><tr><th>Référence</th><th>Client</th><th>Date</th><th>Statut</th><th class="num">Montant</th><th></th></tr></thead>
+      <div class="scroll"><table><thead><tr><th>Référence</th><th>Client</th><th>Date</th><th>Statut</th><th class="num">Lignes</th><th class="num">Montant</th><th></th></tr></thead>
       <tbody>@for (row of rows; track row.id) {<tr><td><a class="ref" [routerLink]="['/order-details',row.id]">{{ row.id }}</a></td>
         <td>{{ row.customer }}</td><td>{{ row.date | date:'dd MMM yyyy' }}</td><td><app-state [state]="row.state"/></td>
-        <td class="num">{{ row.total | currency:'MAD':'code' }}</td><td><a class="arrow" [routerLink]="['/order-details',row.id]" [attr.aria-label]="'Ouvrir '+row.id">↗</a></td></tr>}
-      @empty {<tr><td colspan="6">Aucune commande.</td></tr>}</tbody></table></div></section>
+        <td class="num">{{ row.itemCount }}</td><td class="num">{{ row.total | currency:'MAD':'code' }}</td><td><a class="arrow" [routerLink]="['/order-details',row.id]" [attr.aria-label]="'Ouvrir '+row.id">↗</a></td></tr>}
+      @empty {<tr><td colspan="7">Aucune commande.</td></tr>}</tbody></table></div></section>
     } @else {<p role="status">{{result().message}}</p>}`
 })
 export class OrdersComponent {
