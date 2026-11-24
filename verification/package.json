@@ -1,0 +1,14 @@
+{
+  "name": "falag-youssef-verification",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "postman": "node postman.mjs"
+  },
+  "dependencies": {
+    "newman": "6.2.1",
+    "playwright-core": "1.56.1"
+  }
+}
