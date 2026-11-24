@@ -23,5 +23,7 @@ $realm = $template.Replace('__USER_PASSWORD__', $credentials.userPassword).Repla
 [IO.File]::WriteAllText((Join-Path $import 'bdcc-realm-realm.json'), $realm, (New-Object Text.UTF8Encoding($false)))
 $env:KEYCLOAK_ADMIN = 'admin'
 $env:KEYCLOAK_ADMIN_PASSWORD = $credentials.admin
+$database = (Join-Path $runtime 'bdcc-keycloak').Replace('\', '/')
+$env:KC_DB_URL = "jdbc:h2:file:$database"
 & (Join-Path $distribution 'bin/kc.bat') start-dev --http-host=127.0.0.1 --http-port=8080 --import-realm
 exit $LASTEXITCODE
