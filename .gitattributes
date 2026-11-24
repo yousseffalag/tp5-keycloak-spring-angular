@@ -3,3 +3,5 @@
 *.ts text eol=lf
 *.json text eol=lf
 *.png binary
+mvnw text eol=lf
+mvnw.cmd text eol=crlf
